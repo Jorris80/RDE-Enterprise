@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f5fbf">
+<title>Residential Development Enterprise</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+  :root{--a:#1f5fbf;--b:#0f9d8a;--bg:#0e131c;--p:#161d2a;--ink:#e6ebf3;--mut:#98a4b8;--line:#263044}
+  *{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  #frame{position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff}
+  .wrap{min-height:100%;display:flex;align-items:center;justify-content:center;padding:20px}
+  .box{max-width:760px;width:100%}
+  .brand{display:flex;gap:12px;align-items:center;margin-bottom:18px}.brand img{width:54px;height:54px;border-radius:14px}
+  h1{margin:0;font-size:22px}.mut{color:var(--mut);font-size:13px;line-height:1.5}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:16px}
+  .card{background:var(--p);border:1px solid var(--line);border-radius:16px;padding:16px;cursor:pointer;transition:transform .12s}
+  .card:hover{transform:translateY(-2px);border-color:var(--a)}.card b{display:block;margin:6px 0}
+  input{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:#0b1018;color:var(--ink)}
+  button{background:var(--a);color:#fff;border:0;border-radius:10px;padding:10px 14px;cursor:pointer;font-weight:600}
+  #off{display:none;position:fixed;top:0;left:0;right:0;z-index:9;background:#b45309;color:#fff;padding:8px 12px;font-size:13px;text-align:center}
+  #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;display:none;z-index:10}
+  #home{position:fixed;right:10px;bottom:10px;z-index:8;display:none;background:rgba(17,24,39,.7);font-size:12px;padding:6px 10px}
+</style>
+</head>
+<body>
+<div id="off">Anda sedang offline. Versi GAS & Supabase butuh internet untuk sinkron; versi Demo tetap berjalan offline.</div>
+<div id="launcher" class="wrap"><div class="box">
+  <div class="brand"><img src="icon-192.png" alt=""><div><h1>Residential Development Enterprise</h1><div class="mut">Site Plan & Development Management · PWA</div></div></div>
+  <div class="mut">Pilih versi yang dipakai. Pilihan diingat di perangkat ini. Pasang ke layar utama lewat menu peramban → "Tambahkan ke layar utama / Instal aplikasi".</div>
+  <div class="grid">
+    <div class="card" data-go="gas"><div>🟩</div><b>Versi Google Apps Script</b><div class="mut">Data di Google Sheets milik Anda. Butuh internet.</div></div>
+    <div class="card" data-go="supabase"><div>🟦</div><b>Versi Supabase</b><div class="mut">PostgreSQL + PostGIS, antrean offline. Berkas <code>app.html</code>.</div></div>
+    <div class="card" data-go="demo"><div>🟨</div><b>Versi Demo (offline)</b><div class="mut">Data contoh di peramban. Berkas <code>demo.html</code>.</div></div>
+  </div>
+  <div style="margin-top:18px"><label class="mut">URL aplikasi web GAS (…/exec)</label><div style="display:flex;gap:8px;margin-top:6px"><input id="url" placeholder="https://script.google.com/macros/s/XXXX/exec"><button id="save">Simpan</button></div></div>
+  <p class="mut" style="margin-top:18px">Versi 1.0.0 · © Penyedia aplikasi · Peta dasar © OpenStreetMap contributors</p>
+</div></div>
+<iframe id="frame" hidden allow="geolocation; clipboard-write; fullscreen" title="Aplikasi"></iframe>
+<button id="home" title="Ganti versi">⌂ Versi</button>
+<div id="toast"></div>
+<script>
+/* ==== KONFIGURASI PENYEDIA: isi URL deployment GAS agar langsung terbuka ==== */
+var GAS_URL = 'https://script.google.com/macros/s/AKfycbxO7WGh9-y-gQU6FUTeDRo6eWYqH7uLxVlFsn8IFrunlIcQqPy8qj39DCEX-RXITRJW/exec';
+/* ============================================================================ */
+(function () {
+  var $ = function (s) { return document.querySelector(s); };
+  var toast = function (m) { var t = $('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(function () { t.style.display = 'none'; }, 2200); };
+  var url = localStorage.getItem('rde_gas_url') || GAS_URL; $('#url').value = url || '';
+  function open(mode) {
+    var src = mode === 'gas' ? (localStorage.getItem('rde_gas_url') || GAS_URL) : mode === 'demo' ? 'demo.html' : 'app.html';
+    if (mode === 'gas' && !src) { toast('Isi URL aplikasi web GAS terlebih dahulu'); $('#url').focus(); return; }
+    if (mode !== 'gas') { location.href = src; return; } // demo & supabase berjalan langsung (punya service worker & tombol Back sendiri)
+    if (!navigator.onLine) { toast('Versi GAS membutuhkan internet'); return; }
+    localStorage.setItem('rde_mode', mode);
+    $('#launcher').hidden = true; var f = $('#frame'); f.hidden = false; f.src = src; $('#home').style.display = 'block';
+  }
+  document.querySelectorAll('[data-go]').forEach(function (c) { c.onclick = function () { open(c.dataset.go); }; });
+  $('#save').onclick = function () { var v = $('#url').value.trim(); if (v && !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec/.test(v)) { toast('URL harus berbentuk https://script.google.com/macros/s/…/exec'); return; } localStorage.setItem('rde_gas_url', v); toast('Tersimpan'); };
+  $('#home').onclick = function () { localStorage.removeItem('rde_mode'); location.reload(); };
+  // Back button: jangan tutup aplikasi — kembali ke tampilan sebelumnya, minta tekan dua kali di layar awal
+  history.replaceState({ base: 1 }, ''); history.pushState({ app: 1 }, '');
+  var armed = 0;
+  window.addEventListener('popstate', function () {
+    var now = Date.now();
+    if (now - armed < 2000) { history.back(); return; }
+    armed = now; toast('Tekan Kembali sekali lagi untuk keluar'); history.pushState({ app: 1 }, '');
+  });
+  var net = function () { $('#off').style.display = navigator.onLine ? 'none' : 'block'; };
+  addEventListener('online', net); addEventListener('offline', net); net();
+  var last = localStorage.getItem('rde_mode'); if (last === 'gas' && navigator.onLine) open('gas');
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () { });
+})();
+</script>
+</body>
+</html>
